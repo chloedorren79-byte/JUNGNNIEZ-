@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choi Jungeun · 최정은 Photo Archive</title>
+<style>
+:root{--pink:#ff5fa2;--ink:#151515;--mute:#8a8a8a;--line:#eee}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+header{padding:36px 18px 18px;text-align:center}
+header h1{margin:0;font-size:34px;letter-spacing:.12em;font-weight:800}
+header p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.stats{display:flex;justify-content:center;gap:22px;margin-top:14px;font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:20px;color:var(--pink)}
+.bar{position:sticky;top:0;z-index:5;background:#fffffff2;backdrop-filter:blur(8px);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.bar input,.bar select{flex:1;min-width:140px;padding:10px 12px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fafafa}
+main{max-width:1100px;margin:0 auto;padding:8px 12px 60px}
+.day{margin-top:26px}
+.day h2{font-size:15px;margin:0 0 10px;display:flex;align-items:baseline;gap:8px}
+.day h2 .d{font-size:20px;font-weight:800}
+.day h2 .e{color:var(--pink);font-weight:600}
+.day h2 .n{color:var(--mute);font-weight:400;margin-left:auto;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{position:relative;border-radius:12px;overflow:hidden;background:#f3f3f3;aspect-ratio:4/5;cursor:pointer}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;font-size:12px;color:#fff;background:linear-gradient(transparent,#000a)}
+#lb{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:10;padding:16px}
+#lb img{max-width:100%;max-height:78vh;border-radius:8px}
+#lb .cap{color:#fff;margin-top:12px;text-align:center;font-size:14px}
+#lb a{color:var(--pink)}
+.empty{text-align:center;color:var(--mute);padding:40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>JUNGEUN</h1>
+  <p>최정은 · izna · photos from every fansite</p>
+  <div class="stats"><div><b id="sP">–</b>photos</div><div><b id="sD">–</b>days</div><div><b id="sA">–</b>accounts</div></div>
+</header>
+<div class="bar">
+  <input id="q" placeholder="Search account or event…">
+  <select id="acc"><option value="">All accounts</option></select>
+</div>
+<main id="list"><p class="empty">Loading…</p></main>
+<div id="lb" onclick="this.style.display='none'"><img id="lbImg" alt=""><div class="cap" id="lbCap"></div></div>
+<script>
+// 1) PALITAN ITO ng CSV link mula sa Google Sheets: File > Share > Publish to web > (Photos tab) > CSV
+const SHEET_CSV = "PASTE_YOUR_CSV_LINK_HERE";
+
+// 2) Event names per date (YYMMDD). Dagdagan mo lang kung may bago.
+const EVENTS = {
+ "261224":"SBS Gayo Daejeon","261218":"KBS Gayo Daechukje","261205":"WHO DAT GIRL? Kuala Lumpur",
+ "261123":"Japan concert","261108":"WHO DAT GIRL? Singapore","261024":"WHO DAT GIRL? Hong Kong",
+ "261017":"WHO DAT GIRL? Manila","261009":"WHO DAT GIRL? Taipei","260920":"WHO DAT GIRL? Seoul D2",
+ "260919":"WHO DAT GIRL? Seoul D1","260129":"FAN-CON Japan D2","260128":"FAN-CON Japan D1",
+ "251231":"MBC Gayo Daejejeon","251225":"SBS Gayo Daejeon","251109":"FAN-CON Seoul D2",
+ "251108":"FAN-CON Seoul D1","241225":"SBS Gayo Daejeon","241125":"izna debut"
+};
+
+function parseCSV(t){const r=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c=='"')q=true;else if(c==','){row.push(f);f=""}else if(c=='\n'){row.push(f);r.push(row);row=[];f=""}else if(c!='\r')f+=c}
+ if(f||row.length){row.push(f);r.push(row)}return r}
+function nice(d){const m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+ return `20${d.slice(0,2)} ${m[+d.slice(2,4)-1]||"?"} ${+d.slice(4,6)}`}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let photos=[];
+fetch(SHEET_CSV).then(r=>r.text()).then(t=>{
+ const rows=parseCSV(t).slice(1); // row 1 = headers: Date, Account, Photo link, Post link
+ photos=rows.filter(r=>r[0]&&r[2]).map(r=>({date:r[0].trim(),acc:r[1].trim().replace(/^@?/,"@"),img:r[2].trim(),post:(r[3]||"").trim()}));
+ const accs=[...new Set(photos.map(p=>p.acc))].sort((a,b)=>a.localeCompare(b));
+ acc.innerHTML+=accs.map(a=>`<option>${esc(a)}</option>`).join("");
+ sP.textContent=photos.length;sD.textContent=new Set(photos.map(p=>p.date)).size;sA.textContent=accs.length;
+ render();
+}).catch(()=>list.innerHTML='<p class="empty">Hindi mabasa ang sheet. I-check ang SHEET_CSV link.</p>');
+
+function render(){
+ const s=q.value.toLowerCase(),a=acc.value;
+ const f=photos.filter(p=>(!a||p.acc==a)&&(!s||p.acc.toLowerCase().includes(s)||(EVENTS[p.date]||"").toLowerCase().includes(s)||p.date.includes(s)));
+ const by={};f.forEach(p=>(by[p.date]=by[p.date]||[]).push(p));
+ const days=Object.keys(by).sort().reverse();
+ list.innerHTML=days.length?days.map(d=>`<section class="day"><h2><span class="d">${d}</span><span>${nice(d)}</span>${EVENTS[d]?`<span class="e">${esc(EVENTS[d])}</span>`:""}<span class="n">${by[d].length} photos</span></h2><div class="grid">${
+  by[d].map(p=>`<div class="card" data-i="${photos.indexOf(p)}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(p.img)}" alt="Jungeun ${d} by ${esc(p.acc)}"><span>${esc(p.acc)}</span></div>`).join("")}</div></section>`).join("")
+  :'<p class="empty">Walang photo na tugma.</p>';
+}
+q.oninput=render;acc.onchange=render;
+list.onclick=e=>{const c=e.target.closest(".card");if(!c)return;const p=photos[c.dataset.i];
+ lbImg.src=p.img;lbCap.innerHTML=`${p.date} · ${esc(p.acc)}${p.post?` · <a href="${esc(p.post)}" target="_blank" onclick="event.stopPropagation()">View post</a>`:""}<br>© ${esc(p.acc)}`;lb.style.display="flex"};
+</script>
+</body>
+</html>
