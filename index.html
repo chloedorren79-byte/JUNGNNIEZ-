@@ -9,7 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://pbs.twimg.com">
-<link href="https://fonts.googleapis.com/css2?family=Allura&family=Cinzel:wght@500;700;900&family=Noto+Sans+KR:wght@300;500;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&family=Cinzel:wght@500;700;900&family=Noto+Sans+KR:wght@300;500;700&family=Outfit:wght@300;400;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&family=Cinzel:wght@500;700;900&family=Noto+Sans+KR:wght@300;500;700&family=Outfit:wght@300;400;600;700&display=swap"></noscript>
+<link rel="preload" as="image" href="bg.jpg">
 <style>
 :root{
   --red:#ff2d3f;--red2:#c8101e;--deep:#5a0009;--pink:#ff7a8c;
@@ -439,7 +441,7 @@ $("top-btn").onclick=()=>scrollTo({top:0,behavior:"smooth"});
 let photos=[],shown=30,view="grid",yearF="",eventF="",accShown=12;
 let accounts=[];
 
-fetch(SHEET_CSV).then(r=>r.text()).then(t=>{
+function useData(t){
  const rows=parseCSV(t).slice(1); if(!rows.filter(r=>r[0]&&r[2]).length){fail('Wala pang photo sa Photos tab. Maglagay ka sa sheet tapos i-refresh.');return} // row 1 = headers: Date, Account, Photo link, Post link
  photos=rows.filter(r=>r[0]&&r[2]).map((r,i)=>({i,date:r[0].trim(),acc:r[1].trim().replace(/^@?/,"@"),img:r[2].trim(),post:(r[3]||"").trim()}));
  photos.sort((a,b)=>b.date.localeCompare(a.date)||a.i-b.i);
@@ -452,7 +454,16 @@ fetch(SHEET_CSV).then(r=>r.text()).then(t=>{
  sP.textContent=fmt(photos.length);sD.textContent=fmt(new Set(photos.map(p=>p.date)).size);sA.textContent=accounts.length;
  buildLatest();buildOTD();buildEvents();buildYears();renderAccounts();
  render();
-}).catch(()=>fail('Hindi mabasa ang sheet. I-check ang SHEET_CSV link.'));
+}
+// Mabilis na pag-load: ipakita muna ang naka-save na data sa phone, tapos i-update mula sa sheet
+const CACHE_KEY="jungnniez_photos_v1";
+setTimeout(()=>{
+let cached=null;try{cached=localStorage.getItem(CACHE_KEY)}catch(e){}
+if(cached)useData(cached);
+fetch(SHEET_CSV).then(r=>r.text()).then(t=>{
+ if(t!==cached){useData(t);try{localStorage.setItem(CACHE_KEY,t)}catch(e){}}
+}).catch(()=>{if(!cached)fail('Hindi mabasa ang sheet. I-check ang SHEET_CSV link.')});
+},0);
 function fail(msg){const h='<p class="empty">'+msg+'</p>';list.innerHTML=h;latRail.innerHTML=h;otdRail.innerHTML=h;accGrid.innerHTML=h}
 
 function byDate(arr){const by={};arr.forEach(p=>(by[p.date]=by[p.date]||[]).push(p));return by}
